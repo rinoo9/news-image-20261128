@@ -31,6 +31,15 @@ if (width !== 1024 || height !== 1024) {
 if (bytes.length > 1048576) {
   throw new Error(`entry.png is ${bytes.length} bytes, over the 1 MiB cap`);
 }
+// The gate reads the whole file: every PNG chunk must be complete, ending
+// with the IEND chunk (12 bytes: length 0, "IEND", CRC 0xAE426082).
+if (
+  bytes.length < 12 ||
+  bytes.toString("latin1", bytes.length - 8, bytes.length - 4) !== "IEND" ||
+  bytes.readUInt32BE(bytes.length - 4) !== 0xae426082
+) {
+  throw new Error("entry.png does not end with a valid IEND chunk");
+}
 
 mkdirSync(OUT_DIR, { recursive: true });
 copyFileSync(SRC, OUT);
